@@ -81,3 +81,54 @@ void body_page(void) {
     ui_action("Terapkan", apply);
     ui_action("Reset", reset);
 }
+
+// ---- menu Animasi ----
+#define HASH_START_SCENARIO 0x524B54361229154FULL
+#define HASH_CLEAR_TASKS    0xE1EF3C1216AFF2CDULL
+static uint64_t s_start, s_clear;
+
+static uint32_t joaat(const char *t) {
+    uint32_t h = 0;
+    for (; *t; t++) {
+        char c = (*t >= 'A' && *t <= 'Z') ? *t + 32 : *t;
+        h += (uint8_t)c; h += h << 10; h ^= h >> 6;
+    }
+    h += h << 3; h ^= h >> 11; h += h << 15;
+    return h;
+}
+
+static void play(const char *name) {
+    if (!s_start) s_start = find_native(HASH_START_SCENARIO);
+    if (!s_start) { ui_notify("Native animasi tidak ketemu"); return; }
+    uint64_t a[7] = {nat_call(g_base, OFF_PLAYER_PED_ID, 0, 0), joaat(name),
+                     (uint32_t)-1, 1, 0, fbits(-1.0f), 0};
+    nat_call(g_base, s_start, a, 7);
+}
+
+static void stop(void) {
+    if (!s_clear) s_clear = find_native(HASH_CLEAR_TASKS);
+    if (!s_clear) { ui_notify("Native stop tidak ketemu"); return; }
+    uint64_t a[1] = {nat_call(g_base, OFF_PLAYER_PED_ID, 0, 0)};
+    nat_call(g_base, s_clear, a, 1);
+}
+
+#define ANIM(fn, name) static void fn(void) { play(name); }
+ANIM(a1, "WORLD_HUMAN_SMOKE")
+ANIM(a2, "WORLD_HUMAN_SMOKE_CIGAR")
+ANIM(a3, "WORLD_HUMAN_DRINKING")
+ANIM(a4, "WORLD_HUMAN_LEAN_BACK_WALL")
+ANIM(a5, "WORLD_HUMAN_SIT_GROUND")
+ANIM(a6, "WORLD_HUMAN_SLEEP_GROUND_ARM")
+ANIM(a7, "WORLD_HUMAN_WRITE_NOTEBOOK")
+
+void anim_page(void) {
+    ui_title("Animasi");
+    ui_action("Stop animasi", stop);
+    ui_action("Merokok", a1);
+    ui_action("Cerutu", a2);
+    ui_action("Minum", a3);
+    ui_action("Sandar tembok", a4);
+    ui_action("Duduk di tanah", a5);
+    ui_action("Tidur di tanah", a6);
+    ui_action("Menulis jurnal", a7);
+}

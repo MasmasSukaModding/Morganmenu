@@ -25,11 +25,13 @@ typedef void (*get_player_ped_t)(NativeCtx *);
 // per-frame tick on the script thread: the game calls GET_PLAYER_PED constantly, we gate it
 // down to once per rendered frame with GET_FRAME_COUNT, then run input, menu and the toggles.
 void body_page(void);
+void anim_page(void);
 
 // menu utama asli + menu Body
 static void root_page(void) {
     features_build_root();
     ui_submenu("Body Arthur", body_page);
+    ui_submenu("Animasi", anim_page);
 }
 
 static void hk_tick(NativeCtx *ctx) {
