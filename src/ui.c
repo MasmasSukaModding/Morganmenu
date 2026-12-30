@@ -207,10 +207,16 @@ void ui_notify(const char *msg) {
 // and colors are eyeball starting points - tune on console.
 
 // toggle checkbox: a bordered box, filled amber (checked) when on, hollow when off
-static void ui_checkbox(float cx, float cy, int on) {
-    ui_draw_rect(cx, cy, 0.014f, 0.021f, 60, 48, 30, 240);   // frame
-    ui_draw_rect(cx, cy, 0.010f, 0.015f, 18, 14, 10, 255);   // inner bg
-    if (on) ui_draw_rect(cx, cy, 0.007f, 0.010f, 214, 158, 48, 255); // check mark
+// garis miring ditiru dengan deretan kotak kecil (koordinat 0..1 di dalam header)
+static void ui_line(float left, float top, float w, float h,
+                    float x1, float y1, float x2, float y2) {
+    const int N = 24;
+    float ax = left + x1 * w, ay = top + y1 * h;
+    float sx = (x2 - x1) * w / N, sy = (y2 - y1) * h / N;
+    float aw = sx < 0 ? -sx : sx, ah = sy < 0 ? -sy : sy;
+    for (int i = 0; i < N; i++)
+        ui_draw_rect(ax + sx * (i + 0.5f), ay + sy * (i + 0.5f),
+                     aw + 0.0015f, ah + 0.0025f, 0, 0, 0, 255);
 }
 
 static void ui_draw(void) {
@@ -219,42 +225,47 @@ static void ui_draw(void) {
     const float rowH = 0.035f;
     const float firstRowY = bannerY + bannerH * 0.5f + rowH * 0.5f + 0.004f;
     const float textL = MX - MW * 0.5f + 0.012f;
-    const float textR = MX + MW * 0.5f - 0.016f;
     const float dx = (1.0f - s_anim) * 0.10f;     // slide in from the right
     // _BG_DISPLAY_TEXT ALIGN=CENTER centers in the field [x,1.0], so centered text at box
     // center CX needs x = 2*CX-1; vertically it sits ~size*0.0004 above the box center.
     const float cx = 2.0f * (MX + dx) - 1.0f;
 
-    // brand box: COWBOY MENU centered inside the red box above the menu
-    const float brandH = 0.046f;
-    const float brandY = bannerY - bannerH * 0.5f - brandH * 0.5f - 0.003f;
-    ui_draw_rect(MX + dx, brandY, MW, brandH, 196, 92, 24, 245);
-    ui_draw_text("MORGAN'S MENU", cx, brandY - 30 * 0.0004f, 30, "title", "FFF1D6", "CENTER");
-
-    // page box: current page name centered inside
-    ui_draw_rect(MX + dx, bannerY, MW, bannerH, 104, 58, 26, 240);
-    ui_draw_text(s_banner ? s_banner : "Menu", cx, bannerY - 22 * 0.0004f, 22, "body", "E8D9B8", "CENTER");
-
-    // garis bukit pasir di bawah judul
-    ui_draw_rect(MX + dx, bannerY - bannerH * 0.5f - 0.002f, MW, 0.004f, 232, 190, 120, 255);
-
+    // desain "retakan oranye" dari sketsa MasmasSukaModding
     if (s_itemCount <= 0) return;
+    const float brandH = 0.085f;
+    const float top = bannerY - bannerH * 0.5f - brandH - 0.006f;
+    const float left = MX + dx - MW * 0.5f;
+    const float bottom = firstRowY + (s_itemCount - 0.5f) * rowH + 0.106f;
+    ui_draw_rect(MX + dx, (top + bottom) * 0.5f, MW, bottom - top, 255, 134, 0, 255);
 
-    // dark body behind the rows
-    float bodyH = s_itemCount * rowH;
-    float bodyY = firstRowY - rowH * 0.5f + bodyH * 0.5f;
-    ui_draw_rect(MX + dx, bodyY, MW, bodyH, 62, 42, 22, 225);
+    static const float L[9][4] = {
+        {0.15f,0.00f,0.00f,0.67f}, {0.15f,0.00f,0.49f,0.09f}, {0.00f,0.67f,0.23f,1.00f},
+        {0.26f,1.00f,0.62f,0.59f}, {0.49f,0.09f,0.62f,0.59f}, {0.49f,0.09f,0.65f,0.37f},
+        {0.49f,0.09f,0.98f,0.42f}, {0.70f,0.00f,0.56f,0.98f}, {0.98f,0.42f,0.84f,0.96f}};
+    for (int i = 0; i < 9; i++)
+        ui_line(left, top, MW, brandH, L[i][0], L[i][1], L[i][2], L[i][3]);
+
+    // judul bertepi kuning
+    const float titleY = top + brandH * 0.5f - 30 * 0.0004f;
+    for (int i = 0; i < 4; i++)
+        ui_draw_text("MORGAN'S MENU", cx + (i == 0 ? -0.003f : i == 1 ? 0.003f : 0.0f),
+                     titleY + (i == 2 ? -0.002f : i == 3 ? 0.002f : 0.0f), 30, "title", "FFAA00", "CENTER");
+    ui_draw_text("MORGAN'S MENU", cx, titleY, 30, "title", "000000", "CENTER");
+
+    ui_draw_rect(MX + dx, top + brandH + 0.003f, MW, 0.007f, 0, 0, 0, 255);
+    ui_draw_text(s_banner ? s_banner : "Menu", cx, bannerY - 22 * 0.0004f, 22, "body", "000000", "CENTER");
+    ui_draw_rect(MX + dx, bannerY + bannerH * 0.5f, MW, 0.004f, 0, 0, 0, 255);
 
     // smooth highlight bar: ease toward the cursor row
     float targetY = firstRowY + s_cursor * rowH;
     if (s_hotY < 0.0f) s_hotY = targetY;
     else                s_hotY += (targetY - s_hotY) * 0.35f;
-    ui_draw_rect(MX + dx, s_hotY, MW, rowH, 232, 168, 88, 240);
+    ui_draw_rect(MX + dx, s_hotY, MW, rowH, 0, 0, 0, 255);
 
     for (int i = 0; i < s_itemCount; i++) {
         float cy = firstRowY + i * rowH;
         int hot = (i == s_cursor);
-        const char *hex = hot ? "1A1206" : "F0DDB4";
+        const char *hex = hot ? "FF8600" : "000000";
         float ty = cy - 0.012f;
         ui_item *it = &s_items[i];
         if (it->kind == UI_SCROLL_INT) {
@@ -268,7 +279,7 @@ static void ui_draw(void) {
         } else {
             ui_draw_text(it->label, textL + dx, ty, 22, "body", hex, "LEFT");
             if (it->kind == UI_TOGGLE)
-                ui_checkbox(textR + dx, cy, it->state && *it->state);
+                ui_draw_text(it->state && *it->state ? "ON" : "OFF", textL + dx + 0.175f, ty, 22, "body", hex, "LEFT");
             else if (it->kind == UI_SUBMENU)
                 ui_draw_text(">", textL + dx + 0.185f, ty, 22, "body", hex, "LEFT");
         }
@@ -277,14 +288,20 @@ static void ui_draw(void) {
     const ui_item *selected = &s_items[s_cursor];
     int scroller = selected->kind == UI_SCROLL_INT || selected->kind == UI_SCROLL_OPT;
     float helpY = firstRowY + (s_itemCount - 0.5f) * rowH + 0.006f;
-    ui_draw_rect(MX + dx, helpY + 0.050f, MW, 0.100f, 62, 42, 22, 240);
+    ui_draw_rect(MX + dx, helpY - 0.002f, MW, 0.003f, 0, 0, 0, 255);
     ui_draw_text(scroller ? "D-pad Left / Right: change" : "D-pad Up / Down: navigate",
-                 textL + dx, helpY + 0.003f, 16, "body", "E8D9B8", "LEFT");
+                 textL + dx, helpY + 0.003f, 16, "body", "000000", "LEFT");
     ui_draw_text(scroller ? (selected->apply ? "X: apply    O: back" : "X: next value    O: back") : "X: select    O: back",
-                 textL + dx, helpY + 0.026f, 16, "body", "E8D9B8", "LEFT");
+                 textL + dx, helpY + 0.026f, 16, "body", "000000", "LEFT");
 
-    ui_draw_text("Credits: MasmasSukaModding", textL + dx, helpY + 0.052f, 15, "body", "F2A03D", "LEFT");
-    ui_draw_text("Ricardoofnl [Base Menu]", textL + dx, helpY + 0.074f, 15, "body", "F2A03D", "LEFT");
+    ui_draw_text("Credits: MasmasSukaModding", textL + dx, helpY + 0.052f, 15, "body", "000000", "LEFT");
+    ui_draw_text("Ricardoofnl [Base Menu]", textL + dx, helpY + 0.074f, 15, "body", "000000", "LEFT");
+
+    // bingkai hitam
+    ui_draw_rect(MX + dx, top, MW + 0.006f, 0.008f, 0, 0, 0, 255);
+    ui_draw_rect(MX + dx, bottom, MW + 0.006f, 0.008f, 0, 0, 0, 255);
+    ui_draw_rect(left, (top + bottom) * 0.5f, 0.005f, bottom - top, 0, 0, 0, 255);
+    ui_draw_rect(left + MW, (top + bottom) * 0.5f, 0.005f, bottom - top, 0, 0, 0, 255);
 
     // toast at the bottom-center (toggles + action messages via ui_notify)
     if (s_noteTimer > 0 && s_noteMsg[0]) {

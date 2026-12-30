@@ -221,6 +221,13 @@ static void apply_player_protection(uint64_t base, int player, int ped) {
 
 // ---- menu layout ----
 
+static void turn_off_all(void) {
+  int outfit = g_feat.wittemore_variant;
+  memset(&g_feat, 0, sizeof g_feat);
+  g_feat.wittemore_variant = outfit;
+  ui_notify("Semua fungsi dimatikan");
+}
+
 void features_build_root(void) {
   ui_title("Main");
   ui_submenu("Player", player_page);
@@ -229,6 +236,7 @@ void features_build_root(void) {
   ui_submenu("Money", money_page);
   ui_submenu("Weather & Time", worldtime_page);
   ui_submenu("Settings", settings_page);
+  ui_action("Turn Off All", turn_off_all);
 }
 
 static void settings_page(void) {
@@ -268,7 +276,8 @@ static void weapon_page(void) {
   ui_action("Dual Wield: Disable", dual_wield_disable);
   ui_action("Take All Weapons", take_all_weapons);
   ui_action("Max Upgrade All Weapons", max_upgrade_all_weapons);
-  ui_toggle("Infinite Ammo", &g_feat.infinite_ammo);
+  ui_toggle("Unlimited Ammo", &g_feat.infinite_ammo);
+  ui_toggle("No Reload", &g_feat.no_reload);
   ui_toggle("One Hit Kill", &g_feat.one_hit_kill);
   ui_toggle("Teleport Gun", &g_feat.teleport_gun);
   ui_toggle("Rapid Fire (exp)", &g_feat.rapid_fire);
@@ -330,6 +339,7 @@ void features_apply_all(uint64_t base) {
       (uint64_t[]){(uint32_t)ped, 1, fu(0.0f), fu(20.0f), fu(0.0f), fu(0.0f), fu(0.0f), fu(0.0f),
                    1, 1, 1, 1, 0, 1}, 14);
   if (g_feat.super_swim) nat_call(base, OFF_SET_SWIM_MULTIPLIER_FOR_PLAYER, (uint64_t[]){(uint32_t)player, fu(1.49f)}, 2);
+  else if (prev.super_swim) nat_call(base, OFF_SET_SWIM_MULTIPLIER_FOR_PLAYER, (uint64_t[]){(uint32_t)player, fu(1.0f)}, 2);
   if (g_feat.super_jump) nat_call(base, OFF_SET_SUPER_JUMP_THIS_FRAME, (uint64_t[]){(uint32_t)player}, 1); // weak in rdr2
 
   // invisibility
@@ -362,14 +372,17 @@ void features_apply_all(uint64_t base) {
   // infinite ammo - clip native stops reloads; reserve ammo is PER-WEAPON (hash arg), so loop
   // over the weapon set. the old call passed weaponHash 0 which targets nothing, so reserve kept draining.
   if (g_feat.infinite_ammo && ped) {
-    nat_call(base, OFF__SET_PED_INFINITE_AMMO_CLIP, (uint64_t[]){(uint32_t)ped, 1}, 2);
     for (unsigned i = 0; i < NWEAPONS; i++)
       nat_call(base, OFF_SET_PED_INFINITE_AMMO, (uint64_t[]){(uint32_t)ped, 1, WEAPONS[i]}, 3);
   } else if (prev.infinite_ammo && ped) {
-    nat_call(base, OFF__SET_PED_INFINITE_AMMO_CLIP, (uint64_t[]){(uint32_t)ped, 0}, 2);
     for (unsigned i = 0; i < NWEAPONS; i++)
       nat_call(base, OFF_SET_PED_INFINITE_AMMO, (uint64_t[]){(uint32_t)ped, 0, WEAPONS[i]}, 3);
   }
+  // no reload (isi peluru di senjata tidak berkurang)
+  if (g_feat.no_reload && ped)
+    nat_call(base, OFF__SET_PED_INFINITE_AMMO_CLIP, (uint64_t[]){(uint32_t)ped, 1}, 2);
+  else if (prev.no_reload && ped)
+    nat_call(base, OFF__SET_PED_INFINITE_AMMO_CLIP, (uint64_t[]){(uint32_t)ped, 0}, 2);
 
   // one hit kill - damage modifier (simpler than looping instant-kill groups)
   if (g_feat.one_hit_kill)      nat_call(base, OFF_SET_PLAYER_WEAPON_DAMAGE_MODIFIER, (uint64_t[]){(uint32_t)player, fu(1000.0f)}, 2);
