@@ -129,6 +129,7 @@ int g_cfg_money_idx = 2, g_cfg_weather_idx = 0, g_cfg_hour = 12, g_cfg_minute = 
 // forward decls
 static void player_page(void);
 static void weapon_page(void);
+static void online_weapon_page(void);
 static void horse_page(void);
 static void give_all_weapons(void);
 static void max_upgrade_all_weapons(void);
@@ -257,6 +258,7 @@ static void player_page(void) {
 
 static void weapon_page(void) {
   ui_title("Weapon Options");
+  ui_submenu("Online Weapons", online_weapon_page);
   ui_action("Give All Weapons", give_all_weapons);
   ui_action("Give All Ammo", give_all_ammo);
   ui_action("Give All Weapons To Horse", give_all_weapons_to_horse);
@@ -480,6 +482,25 @@ static void give_one_weapon(int ped, uint32_t w, int ammo, int inHand) {
     (uint64_t[]){(uint32_t)ped, w, (uint32_t)ammo, inHand ? 1u : 0u, inHand ? 0u : 1u,
                  0, 0, fu(0.5f), fu(1.0f), ADD_REASON_DEFAULT, 1, fu(0.0f), 0}, 13);
   nat_call(g_base, OFF_SET_PED_AMMO, (uint64_t[]){(uint32_t)ped, w, (uint32_t)ammo}, 3);
+}
+
+// ---- online weapons (Story Mode) ----
+static void ow0(void) { int ped = cur_ped(); if (ped) give_one_weapon(ped, 0x07E945C8u, 200, 1); }  // WEAPON_REVOLVER_NAVY
+static void ow1(void) { int ped = cur_ped(); if (ped) give_one_weapon(ped, 0x99A23408u, 100, 1); }  // WEAPON_RIFLE_ELEPHANT
+static void ow2(void) { int ped = cur_ped(); if (ped) give_one_weapon(ped, 0x06E0F12Bu, 40, 1); }  // WEAPON_BOW_IMPROVED
+static void ow3(void) { int ped = cur_ped(); if (ped) give_one_weapon(ped, 0x44A09550u, 10, 1); }  // WEAPON_THROWN_BOLAS
+static void ow4(void) { int ped = cur_ped(); if (ped) give_one_weapon(ped, 0xDD8E0D05u, 10, 1); }  // WEAPON_THROWN_POISONBOTTLE
+static void ow5(void) { int ped = cur_ped(); if (ped) give_one_weapon(ped, 0x963C058Fu, 1, 1); }  // WEAPON_MELEE_MACHETE_COLLECTOR
+static void online_all(void) { ow0(); ow1(); ow2(); ow3(); ow4(); ow5(); }
+static void online_weapon_page(void) {
+  ui_title("Online Weapons");
+  ui_action("Navy Revolver", ow0);
+  ui_action("Elephant Rifle", ow1);
+  ui_action("Improved Bow", ow2);
+  ui_action("Bolas", ow3);
+  ui_action("Poison Bottle", ow4);
+  ui_action("Collector Machete", ow5);
+  ui_action("Give All Online", online_all);
 }
 
 static void give_all_weapons(void) {

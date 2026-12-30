@@ -26,12 +26,14 @@ typedef void (*get_player_ped_t)(NativeCtx *);
 // down to once per rendered frame with GET_FRAME_COUNT, then run input, menu and the toggles.
 void body_page(void);
 void anim_page(void);
+void satchel_page(void);
 
 // menu utama asli + menu Body
 static void root_page(void) {
     features_build_root();
     ui_submenu("Body Arthur", body_page);
     ui_submenu("Animasi", anim_page);
+    ui_submenu("Satchel Editor (WIP)", satchel_page);
 }
 
 static void hk_tick(NativeCtx *ctx) {

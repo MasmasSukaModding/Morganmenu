@@ -132,3 +132,54 @@ void anim_page(void) {
     ui_action("Tidur di tanah", a6);
     ui_action("Menulis jurnal", a7);
 }
+
+// ---- Satchel Editor (WIP, belum dites) ----
+#define HASH_INV_GET_GUID 0x886DFD3E185C8A89ULL
+#define HASH_INV_ADD      0xCB5D11F9508A928DULL
+#define SLOT_NONE         0xA1212100u
+#define SLOT_SATCHEL      1084182731u
+#define REASON_DEFAULT    0x2CD419DCu
+static uint64_t s_guid, s_add;
+static int s_qty = 1;
+
+static void give_item(const char *name) {
+    if (!s_guid) s_guid = find_native(HASH_INV_GET_GUID);
+    if (!s_add) s_add = find_native(HASH_INV_ADD);
+    if (!s_guid || !s_add) { ui_notify("Native inventory tidak ketemu"); return; }
+    uint64_t empty[4] = {0}, chr[4] = {0}, out[4] = {0};
+    uint64_t g[5] = {1, (uint64_t)(uintptr_t)empty, joaat("CHARACTER"), SLOT_NONE,
+                     (uint64_t)(uintptr_t)chr};
+    nat_call(g_base, s_guid, g, 5);
+    uint64_t a[7] = {1, (uint64_t)(uintptr_t)out, (uint64_t)(uintptr_t)chr, joaat(name),
+                     SLOT_SATCHEL, (uint64_t)s_qty, REASON_DEFAULT};
+    ui_notify((nat_call(g_base, s_add, a, 7) & 0xFF) ? "Item ditambahkan" : "Gagal menambah item");
+}
+
+#define ITEM(fn, id) static void fn(void) { give_item("CONSUMABLE_HERB_" id); }
+ITEM(h1, "COMMON_BULRUSH")
+ITEM(h2, "OLEANDER_SAGE")
+ITEM(h3, "DESERT_SAGE")
+ITEM(h4, "RED_SAGE")
+ITEM(h5, "GINSENG")
+ITEM(h6, "YARROW")
+ITEM(h7, "OREGANO")
+ITEM(h8, "WILD_MINT")
+ITEM(h9, "CREEPING_THYME")
+ITEM(h10, "ENGLISH_MACE")
+ITEM(h11, "PRAIRIE_POPPY")
+
+void satchel_page(void) {
+    ui_title("Satchel Editor (WIP)");
+    ui_scroll_int("Jumlah", &s_qty, 1, 10, 1);
+    ui_action("Common Bulrush", h1);
+    ui_action("Oleander Sage", h2);
+    ui_action("Desert Sage", h3);
+    ui_action("Red Sage", h4);
+    ui_action("Ginseng", h5);
+    ui_action("Yarrow", h6);
+    ui_action("Oregano", h7);
+    ui_action("Wild Mint", h8);
+    ui_action("Creeping Thyme", h9);
+    ui_action("English Mace", h10);
+    ui_action("Prairie Poppy", h11);
+}
